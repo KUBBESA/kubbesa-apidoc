@@ -4,10 +4,11 @@ servers:
   - url: https://api.kubbesa.net/staging
     description: Servidor staging
     x-displayName: staging
+  - url: https://api.kubbesa.net/staging-do
+    description: Servidor staging República Dominicana (Banreserva)
+    x-displayName: staging-do
   # - url: https://api.kubbesa.net/dev
   #   description: Servidor Dev
-  # - url: https://api.kubbesa.net/staging
-  #   description: Servidor Staging
 
 info:
   license:
@@ -59,6 +60,9 @@ tags:
   - name: PUNTO PAGO
     x-displayName: Punto Pago
     description: Operaciones en caja comercio
+  - name: BANRESERVA
+    x-displayName: Banreserva
+    description: Convenio Banreservas RD
   - name: Desembolsos
     x-displayName: Desembolsos
     description: Operaciones sobre desembolsos
@@ -103,6 +107,9 @@ x-tagGroups:
   - name: PUNTO PAGO
     tags:
       - PUNTO PAGO
+  - name: BANRESERVA
+    tags:
+      - BANRESERVA
   - name: PULL
     tags:
       - PULL
@@ -325,6 +332,46 @@ paths:
                   - $ref: "#/components/schemas/MakePaymentUserNotFoundPuntoPago"
                   - $ref: "#/components/schemas/MakePaymentCreditNotFoundPuntoPago"
                   - $ref: "#/components/schemas/MakePaymentErroTransactionAmountPuntoPago"
+  /integrations/payment/banreserva/consulta-convenio:
+    post:
+      tags:
+        - BANRESERVA
+      summary: ConsultaConvenio
+      description: Consulta deuda por referencia (cédula). Autenticación con usuario y clave en el body.
+      operationId: banreserva-consulta-convenio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Banreserva_ConsultaConvenio_Request"
+      responses:
+        "200":
+          description: Respuesta Banreservas (codigoRespuesta CV*)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Banreserva_ConsultaConvenio_Response"
+  /integrations/payment/banreserva/pago-convenio:
+    post:
+      tags:
+        - BANRESERVA
+      summary: PagoConvenioBR
+      description: Notificación de Pago o Reverso. Idempotente por numeroTransaccion.
+      operationId: banreserva-pago-convenio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Banreserva_PagoConvenio_Request"
+      responses:
+        "200":
+          description: Respuesta Banreservas (codigoRespuesta CV*)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Banreserva_PagoConvenio_Response"
   /pull/create-qr:
     post:
       tags:
@@ -2305,6 +2352,160 @@ components:
           type: string
           description: ID de transacción Punto Pago
           example: "60b7509715a82214"
+    Banreserva_ConsultaConvenio_Request:
+      type: object
+      required:
+        - canal
+        - usuario
+        - clave
+        - referencia
+      properties:
+        canal:
+          type: string
+          example: "15"
+        usuario:
+          type: string
+          example: Crediviva_Banreservas
+        clave:
+          type: string
+        referencia:
+          type: string
+          description: Cédula del cliente (máx. 25)
+          example: "00115500098"
+    Banreserva_ConsultaConvenio_Response:
+      type: object
+      required:
+        - codigoRespuesta
+        - descripcionRespuesta
+        - referencia
+        - moneda
+        - montoPendiente
+        - fechaEmision
+        - fechaVencimiento
+      properties:
+        codigoRespuesta:
+          type: string
+          example: CV000
+        descripcionRespuesta:
+          type: string
+          example: Exitoso
+        referencia:
+          type: string
+        descripcion:
+          type: string
+        nombreCliente:
+          type: string
+        identificacion:
+          type: string
+        tipoIdentificacion:
+          type: string
+          enum: [Cedula, Pasaporte, RNC]
+        moneda:
+          type: string
+          enum: [DOP, USD, EUR]
+        montoAtraso:
+          type: number
+        montoPendiente:
+          type: number
+        montoMinimo:
+          type: number
+        fechaEmision:
+          type: string
+          format: date-time
+        fechaVencimiento:
+          type: string
+          format: date-time
+        pagos:
+          type: array
+          items:
+            type: object
+            properties:
+              subReferencia:
+                type: string
+              montoAtraso:
+                type: number
+              montoPendiente:
+                type: number
+              montoMinimo:
+                type: number
+              fechaEmision:
+                type: string
+              fechaVencimiento:
+                type: string
+              descripcion:
+                type: string
+    Banreserva_PagoConvenio_Request:
+      type: object
+      required:
+        - canal
+        - usuario
+        - clave
+        - numeroTransaccion
+        - referencia
+        - moneda
+        - monto
+        - tipoTransaccion
+      properties:
+        canal:
+          type: string
+          example: "15"
+        usuario:
+          type: string
+        clave:
+          type: string
+        numeroTransaccion:
+          type: string
+          example: "238301321075"
+        referencia:
+          type: string
+          description: Cédula del cliente
+        moneda:
+          type: string
+          enum: [DOP, USD, EUR]
+          example: DOP
+        fechaPago:
+          type: string
+          format: date-time
+        monto:
+          type: number
+          example: 4000.0
+        tipoTransaccion:
+          type: string
+          enum: [Pago, Reverso]
+        lineaProducto:
+          type: string
+        descripcion1:
+          type: string
+        descripcion2:
+          type: string
+        descripcion3:
+          type: string
+        pagos:
+          type: array
+          items:
+            type: object
+            properties:
+              subReferencia:
+                type: string
+              monto:
+                type: number
+    Banreserva_PagoConvenio_Response:
+      type: object
+      required:
+        - codigoRespuesta
+        - descripcionRespuesta
+        - recibo
+      properties:
+        codigoRespuesta:
+          type: string
+          example: CV000
+        descripcionRespuesta:
+          type: string
+          example: Exitoso
+        recibo:
+          type: string
+          description: Número de recibo (usar numeroTransaccion)
+          example: "238301321075"
     Create_Qr_Code:
       type: object
       required:
