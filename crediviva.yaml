@@ -4,10 +4,11 @@ servers:
   - url: https://api.kubbesa.net/staging
     description: Servidor staging
     x-displayName: staging
+  - url: https://api.kubbesa.net/staging-do
+    description: Servidor staging República Dominicana (Banreserva)
+    x-displayName: staging-do
   # - url: https://api.kubbesa.net/dev
   #   description: Servidor Dev
-  # - url: https://api.kubbesa.net/staging
-  #   description: Servidor Staging
 
 info:
   license:
@@ -2379,6 +2380,8 @@ components:
         - referencia
         - moneda
         - montoPendiente
+        - fechaEmision
+        - fechaVencimiento
       properties:
         codigoRespuesta:
           type: string
